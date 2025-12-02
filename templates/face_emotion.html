@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Face Emotion Detection{% endblock %}
+
+{% block head_extra %}
+<style>
+    #video, #canvas { width: 100%; max-width: 600px; border-radius: 12px; border: 2px solid #2a9d8f; }
+    .face-emotion-container { max-width: 700px; margin: 30px auto; padding: 0 16px; text-align: center; }
+    .emotion-result { font-size: 2rem; font-weight: bold; color: #2a9d8f; margin: 12px 0; }
+    .emotion-confidence { font-size: 1.2rem; color: #6b7280; }
+    .emotion-emoji { font-size: 4rem; margin: 12px 0; }
+    #detected-emotions { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 12px 0; }
+    .emotion-bar { background: #e6eef7; padding: 8px; border-radius: 8px; }
+    .emotion-bar-label { font-weight: 600; font-size: 0.9rem; }
+    .emotion-bar-progress { background: #2a9d8f; height: 6px; border-radius: 3px; margin-top: 4px; }
+    .btn-start { background: #2a9d8f; color: white; padding: 12px 24px; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; }
+    .btn-start:hover { background: #1f7d6a; }
+    .status { color: #64748b; margin: 12px 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="face-emotion-container">
+    <h2>Detect Your Emotion from Face</h2>
+    <p>Allow camera access and let the AI detect your current emotion in real-time.</p>
+
+    <div>
+        <video id="video" width="600" height="450" autoplay playsinline></video>
+        <canvas id="canvas" style="display:none;"></canvas>
+    </div>
+
+    <p class="status" id="status">Click "Start Camera" to begin</p>
+    <button class="btn-start" id="startBtn">Start Camera</button>
+    <button class="btn-start" id="stopBtn" style="display:none; background:#ef4444;">Stop Camera</button>
+    <button class="btn-start" id="captureBtn" style="display:none;">Capture & Analyze</button>
+
+    <div id="detected-emotions"></div>
+
+    <div id="result" style="display:none;">
+        <div class="emotion-emoji" id="emoji"></div>
+        <div class="emotion-result" id="emotion">Analyzing...</div>
+        <div class="emotion-confidence" id="confidence"></div>
+        <button class="btn-start" onclick="recordEmotionAndRedirect()">Use This Emotion</button>
+    </div>
+</div>
+
+<script async src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4"></script>
+<script async src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.11/dist/face-api.min.js"></script>
+
+<script>
+// Wait for all scripts to load
+function waitForScripts() {
+    return new Promise((resolve) => {
+        function check() {
+            if (typeof faceapi !== 'undefined' && typeof tf !== 'undefined') {
+                resolve();
+            } else {
+                setTimeout(check, 100);
+            }
+        }
+        check();
+    });
+}
+
+waitForScripts().then(() => {
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const captureBtn = document.getElementById('captureBtn');
+    const statusEl = document.getElementById('status');
+    const resultDiv = document.getElementById('result');
+    const emotionsDiv = document.getElementById('detected-emotions');
+
+    const emotionEmojis = {
+        'neutral': '😐',
+        'happy': '😊',
+        'sad': '😔',
+        'angry': '😠',
+        'fearful': '😨',
+        'disgusted': '🤢',
+        'surprised': '😮'
+    };
+
+    let stream = null;
+    let modelsLoaded = false;
+    let detectedEmotion = null;
+
+    async function loadModels() {
+        try {
+            statusEl.innerText = 'Loading AI models...';
+            const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.11/model/';
+            await faceapi.nets.tinyFaceDetector.load(MODEL_URL);
+            await faceapi.nets.faceExpressionNet.load(MODEL_URL);
+            modelsLoaded = true;
+            statusEl.innerText = '✅ Models ready. Click "Start Camera"';
+        } catch (err) {
+            statusEl.innerText = '❌ Error loading models: ' + err.message;
+            console.error(err);
+        }
+    }
+
+    async function startCamera() {
+        try {
+            const constraints = {
+                video: {
+                    width: { ideal: 640 },
+                    height: { ideal: 480 },
+                    facingMode: 'user'
+                },
+                audio: false
+            };
+            stream = await navigator.mediaDevices.getUserMedia(constraints);
+            video.srcObject = stream;
+            video.onloadedmetadata = () => {
+                video.play();
+            };
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'inline';
+            captureBtn.style.display = 'inline';
+            statusEl.innerText = '🎥 Camera started. Click "Capture & Analyze" when ready.';
+            resultDiv.style.display = 'none';
+        } catch (err) {
+            statusEl.innerText = '❌ Camera access denied: ' + err.message;
+            console.error(err);
+        }
+    }
+
+    function stopCamera() {
+        if (stream) {
+            stream.getTracks().forEach(t => t.stop());
+            stream = null;
+        }
+        video.srcObject = null;
+        startBtn.style.display = 'inline';
+        stopBtn.style.display = 'none';
+        captureBtn.style.display = 'none';
+        statusEl.innerText = '⏹️ Camera stopped.';
+    }
+
+    async function captureAndAnalyze() {
+        if (!modelsLoaded) {
+            statusEl.innerText = '❌ Models not loaded yet.';
+            return;
+        }
+        
+        try {
+            statusEl.innerText = '🔍 Analyzing face...';
+            const detections = await faceapi
+                .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
+                .withFaceExpressions();
+            
+            if (detections.length === 0) {
+                statusEl.innerText = '❌ No face detected. Please position your face in front of camera.';
+                return;
+            }
+
+            const expressions = detections[0].expressions;
+            const sorted = Object.entries(expressions)
+                .sort((a, b) => b[1] - a[1]);
+
+            detectedEmotion = sorted[0][0];
+            const confidence = (sorted[0][1] * 100).toFixed(1);
+
+            emotionsDiv.innerHTML = '';
+            sorted.forEach(([emotion, score]) => {
+                const bar = document.createElement('div');
+                bar.className = 'emotion-bar';
+                const width = (score * 100).toFixed(0);
+                bar.innerHTML = `
+                    <div class="emotion-bar-label">${emotion.charAt(0).toUpperCase() + emotion.slice(1)}</div>
+                    <div class="emotion-bar-progress" style="width: ${width}%"></div>
+                `;
+                emotionsDiv.appendChild(bar);
+            });
+
+            document.getElementById('emoji').innerText = emotionEmojis[detectedEmotion] || '😐';
+            document.getElementById('emotion').innerText = detectedEmotion.charAt(0).toUpperCase() + detectedEmotion.slice(1);
+            document.getElementById('confidence').innerText = `Confidence: ${confidence}%`;
+            resultDiv.style.display = 'block';
+            statusEl.innerText = '✅ Analysis complete! Redirecting in 2 seconds...';
+            
+            // Auto redirect to recommendations after 2 seconds
+            setTimeout(() => {
+                recordEmotionAndRedirect();
+            }, 2000);
+        } catch (err) {
+            statusEl.innerText = '❌ Error: ' + err.message;
+            console.error(err);
+        }
+    }
+
+    function recordEmotionAndRedirect() {
+        if (!detectedEmotion) return;
+        window.location.href = `/recommendations/${detectedEmotion}`;
+    }
+
+    startBtn.addEventListener('click', startCamera);
+    stopBtn.addEventListener('click', stopCamera);
+    captureBtn.addEventListener('click', captureAndAnalyze);
+
+    window.addEventListener('beforeunload', () => {
+        if (stream) stopCamera();
+    });
+
+    loadModels();
+});
+</script>
+{% endblock %}

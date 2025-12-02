@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Mood Dashboard{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/chart.js/dist/Chart.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <h2>Your Mood Dashboard</h2>
+    <p class="dashboard-sub">Predicted predominant mood: <strong>{{ predicted|default('No data')|capitalize }}</strong></p>
+    
+    <div style="margin-bottom:12px;">
+        <a href="{{ url_for('export_moods') }}" class="btn btn-secondary" style="font-size:0.85rem;">📥 Export Moods (CSV)</a>
+    </div>
+
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h3>Last 7 days</h3>
+            <canvas id="chart7"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3>Last 30 days</h3>
+            <canvas id="chart30"></canvas>
+        </div>
+    </div>
+
+    <div class="notes">
+        <p>Data is collected automatically when you select emotions in the recommendations flow and when you write journal entries. Use this to reflect on weekly and monthly trends.</p>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const counts7 = {{ counts7|tojson }};
+const counts30 = {{ counts30|tojson }};
+
+function renderChart(ctxId, dataObj) {
+    const labels = Object.keys(dataObj);
+    const data = Object.values(dataObj);
+    const colors = labels.map((_,i) => `hsl(${(i*60)%360} 70% 50%)`);
+    const ctx = document.getElementById(ctxId).getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels.map(l => l.charAt(0).toUpperCase() + l.slice(1)),
+            datasets: [{ label: 'Count', data: data, backgroundColor: colors }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+}
+
+renderChart('chart7', counts7);
+renderChart('chart30', counts30);
+</script>
+{% endblock %}

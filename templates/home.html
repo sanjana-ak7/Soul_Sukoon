@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="home-container">
+    {% if current_user.is_authenticated %}
+    <!-- Authenticated User View -->
+    <div class="hero-section">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Soul Sukoon Logo" class="hero-logo">
+        <h1>Welcome back, {{ current_user.email }}!</h1>
+        <p class="tagline">Your safe space for emotional well-being</p>
+        <div class="description">
+            <p>Track your emotions, find peace through music, videos, and articles tailored to your emotional state.</p>
+            <p>Express yourself through journaling and begin your journey to emotional wellness.</p>
+        </div>
+        <div class="cta-buttons">
+            <a href="{{ url_for('emotions') }}" class="btn btn-primary">Explore Emotions</a>
+            <a href="{{ url_for('journal') }}" class="btn btn-secondary">Write Journal</a>
+            <a href="{{ url_for('face_emotion') }}" class="btn btn-secondary">Detect Emotion</a>
+            <a href="{{ url_for('logout') }}" class="btn btn-secondary" style="background: #e74c3c; border-color: #e74c3c; color: white;">Logout</a>
+        </div>
+    </div>
+    {% else %}
+    <!-- Non-Authenticated User View - Beautiful Login Screen -->
+    <div style="min-height: calc(100vh - 80px); display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 40px 20px;">
+        <div style="max-width: 600px; width: 100%; text-align: center;">
+            <!-- Logo -->
+            <div style="margin-bottom: 40px;">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Soul Sukoon Logo" style="width: 120px; height: 120px; border-radius: 50%; box-shadow: 0 15px 40px rgba(0,0,0,0.3);">
+            </div>
+
+            <!-- Main Heading -->
+            <h1 style="color: white; font-size: 2.8rem; font-weight: 700; margin: 0 0 20px 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">Welcome to Soul Sukoon</h1>
+            
+            <!-- Tagline -->
+            <p style="color: rgba(255,255,255,0.95); font-size: 1.3rem; margin: 0 0 30px 0; font-weight: 300;">Your personal emotional wellness companion</p>
+
+            <!-- Description -->
+            <div style="background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); border-radius: 15px; padding: 30px; margin-bottom: 40px; border: 1px solid rgba(255,255,255,0.3);">
+                <p style="color: rgba(255,255,255,0.9); font-size: 1rem; line-height: 1.6; margin: 10px 0;">🎵 Find peace through music, videos, and articles tailored to your emotional state</p>
+                <p style="color: rgba(255,255,255,0.9); font-size: 1rem; line-height: 1.6; margin: 10px 0;">📔 Express yourself through journaling and mood tracking</p>
+                <p style="color: rgba(255,255,255,0.9); font-size: 1rem; line-height: 1.6; margin: 10px 0;">😊 Detect emotions with AI-powered face recognition</p>
+            </div>
+
+            <!-- CTA Buttons -->
+            <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; margin-bottom: 30px;">
+                <a href="{{ url_for('login') }}" style="text-decoration: none; flex: 1; min-width: 160px;">
+                    <button style="
+                        background: white;
+                        color: #667eea;
+                        border: none;
+                        padding: 16px 40px;
+                        font-size: 1.1rem;
+                        border-radius: 50px;
+                        cursor: pointer;
+                        font-weight: 600;
+                        width: 100%;
+                        transition: all 0.3s ease;
+                        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+                        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                    " 
+                    onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 15px 40px rgba(0,0,0,0.3)'"
+                    onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 10px 25px rgba(0,0,0,0.2)'"
+                    >
+                        Login
+                    </button>
+                </a>
+                <a href="{{ url_for('register') }}" style="text-decoration: none; flex: 1; min-width: 160px;">
+                    <button style="
+                        background: rgba(255,255,255,0.25);
+                        color: white;
+                        border: 2px solid white;
+                        padding: 14px 40px;
+                        font-size: 1.1rem;
+                        border-radius: 50px;
+                        cursor: pointer;
+                        font-weight: 600;
+                        width: 100%;
+                        transition: all 0.3s ease;
+                        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                    "
+                    onmouseover="this.style.background='rgba(255,255,255,0.35)'; this.style.transform='translateY(-3px)'"
+                    onmouseout="this.style.background='rgba(255,255,255,0.25)'; this.style.transform='translateY(0)'"
+                    >
+                        Sign Up
+                    </button>
+                </a>
+            </div>
+
+            <!-- Games Link -->
+            <p style="color: rgba(255,255,255,0.8); font-size: 0.95rem;">
+                Or explore our <a href="{{ url_for('games') }}" style="color: white; text-decoration: underline; font-weight: 600; transition: color 0.3s;" onmouseover="this.style.color='rgba(255,255,255,0.7)'" onmouseout="this.style.color='white';">wellness games</a> without logging in
+            </p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %} 

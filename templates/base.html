@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Soul Sukoon - {% block title %}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+    <nav>
+        <div class="logo-title">
+            <a href="{{ url_for('home') }}" class="logo">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Soul Sukoon Logo">
+            </a>
+            <a href="{{ url_for('home') }}" class="site-title">Soul Sukoon</a>
+        </div>
+        <div class="top-right-corner">
+            <a href="{{ url_for('about') }}">About Us</a>
+            <div class="dropdown">
+                <button class="dropbtn">More</button>
+                <div class="dropdown-content">
+                    {% if current_user.is_authenticated %}
+                        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+                        <a href="{{ url_for('emotions') }}">Emotions</a>
+                        <a href="{{ url_for('journal') }}">Journal</a>
+                        <div class="dropdown-divider"></div>
+                        <a href="{{ url_for('face_emotion') }}">Face Emotion</a>
+                        <a href="{{ url_for('games') }}#breathing">Breathing Exercise</a>
+                        <a href="{{ url_for('games') }}#wordScramble">Word Scramble</a>
+                        <a href="https://smashthewalls.com" target="_blank">Smash The Walls</a>
+                        <a href="https://mandalas.herokuapp.com/" target="_blank">Mandala Art</a>
+                        <div class="dropdown-divider"></div>
+                        <a href="{{ url_for('logout') }}">Logout</a>
+                    {% else %}
+                        <a href="{{ url_for('games') }}#breathing">Breathing Exercise</a>
+                        <a href="{{ url_for('games') }}#wordScramble">Word Scramble</a>
+                        <a href="https://smashthewalls.com" target="_blank">Smash The Walls</a>
+                        <a href="https://mandalas.herokuapp.com/" target="_blank">Mandala Art</a>
+                        <div class="dropdown-divider"></div>
+                        <a href="{{ url_for('login') }}">Login</a>
+                        <a href="{{ url_for('register') }}">Register</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <div class="flash-message">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+    
+    {% block content %}{% endblock %}
+</body>
+</html> 
