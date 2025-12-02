@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Soul Sukoon - Mental Wellness Application
 
 A Flask-based web application designed to support mental wellness through journaling, mood tracking, and emotional support.
@@ -110,3 +111,7 @@ For questions or issues, please open a GitHub issue.
 ---
 
 **Made with ❤️ for mental wellness**
+=======
+# Soul_Sukoon
+A web interface for Mood enhancing.
+>>>>>>> 27106811d87835b5fcce4ff3a5c0311672665906
